@@ -86,6 +86,15 @@ SOAP 响应（业务结果码 / SOAP Fault）
 浏览器前端 → REST Controller → DeviceService → H2
 ```
 
+## 项目文档
+
+课程设计后续材料见 [docs/](docs/README.md)：
+
+- [报告大纲](docs/report-outline.md)
+- [8 人答辩分工建议](docs/defense-division.md)
+- [后续待办与提交清单](docs/todo.md)
+- [项目讲解与答辩速查](docs/project-guide.md)
+
 ## 当前范围
 
 - 数据保存在 H2 文件数据库，服务重启后保留；

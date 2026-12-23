@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ns="http://smarthome.iot/ws">
+  <soapenv:Header/>
+  <soapenv:Body>
+    <ns:RegisterDeviceRequest>
+      <ns:deviceId>light-002</ns:deviceId>
+      <ns:name>重复注册</ns:name>
+      <ns:type>light</ns:type>
+      <ns:location>餐厅</ns:location>
+    </ns:RegisterDeviceRequest>
+  </soapenv:Body>
+</soapenv:Envelope>

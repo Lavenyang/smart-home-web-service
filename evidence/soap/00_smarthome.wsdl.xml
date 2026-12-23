@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:sch="http://smarthome.iot/ws" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://smarthome.iot/ws" targetNamespace="http://smarthome.iot/ws">
+  <wsdl:types>
+    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="http://smarthome.iot/ws">
+
+    <!-- 设备注册 -->
+    <xs:element name="RegisterDeviceRequest" type="tns:RegisterDeviceRequest"/>
+    <xs:complexType name="RegisterDeviceRequest">
+        <xs:sequence>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element minOccurs="0" name="name" type="xs:string"/>
+            <xs:element minOccurs="0" name="type" type="xs:string"/>
+            <xs:element minOccurs="0" name="location" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="RegisterDeviceResponse" type="tns:RegisterDeviceResponse"/>
+    <xs:complexType name="RegisterDeviceResponse">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element name="deviceId" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- 设备状态上报 -->
+    <xs:element name="ReportStatusRequest" type="tns:ReportStatusRequest"/>
+    <xs:complexType name="ReportStatusRequest">
+        <xs:sequence>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="online" type="xs:boolean"/>
+            <xs:element name="powerOn" type="xs:boolean"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="ReportStatusResponse" type="tns:ReportStatusResponse"/>
+    <xs:complexType name="ReportStatusResponse">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="online" type="xs:boolean"/>
+            <xs:element name="powerOn" type="xs:boolean"/>
+            <xs:element name="timestamp" type="xs:long"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- 查询单个设备 -->
+    <xs:element name="QueryDeviceRequest" type="tns:QueryDeviceRequest"/>
+    <xs:complexType name="QueryDeviceRequest">
+        <xs:sequence>
+            <xs:element name="deviceId" type="xs:string"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="QueryDeviceResponse" type="tns:QueryDeviceResponse"/>
+    <xs:complexType name="QueryDeviceResponse">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element minOccurs="0" name="device" type="tns:DeviceInfo"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- 查询设备列表 -->
+    <xs:element name="ListDevicesRequest" type="tns:ListDevicesRequest"/>
+    <xs:complexType name="ListDevicesRequest">
+        <xs:sequence/>
+    </xs:complexType>
+
+    <xs:element name="ListDevicesResponse" type="tns:ListDevicesResponse"/>
+    <xs:complexType name="ListDevicesResponse">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element minOccurs="0" name="devices">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element maxOccurs="unbounded" minOccurs="0" name="device" type="tns:DeviceInfo"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- 下发开关命令 -->
+    <xs:element name="SetDeviceStateRequest" type="tns:SetDeviceStateRequest"/>
+    <xs:complexType name="SetDeviceStateRequest">
+        <xs:sequence>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="powerOn" type="xs:boolean"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="SetDeviceStateResponse" type="tns:SetDeviceStateResponse"/>
+    <xs:complexType name="SetDeviceStateResponse">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="powerOn" type="xs:boolean"/>
+            <xs:element name="timestamp" type="xs:long"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- 查询命令历史 -->
+    <xs:element name="QueryCommandHistoryRequest" type="tns:QueryCommandHistoryRequest"/>
+    <xs:complexType name="QueryCommandHistoryRequest">
+        <xs:sequence>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="limit" type="xs:int"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:element name="QueryCommandHistoryResponse" type="tns:QueryCommandHistoryResponse"/>
+    <xs:complexType name="QueryCommandHistoryResponse">
+        <xs:sequence>
+            <xs:element name="code" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element minOccurs="0" name="commands">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element maxOccurs="unbounded" minOccurs="0" name="command" type="tns:CommandInfo"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:sequence>
+    </xs:complexType>
+
+    <!-- 公共类型 -->
+    <xs:complexType name="DeviceInfo">
+        <xs:sequence>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="name" type="xs:string"/>
+            <xs:element name="type" type="xs:string"/>
+            <xs:element name="location" type="xs:string"/>
+            <xs:element name="online" type="xs:boolean"/>
+            <xs:element name="powerOn" type="xs:boolean"/>
+            <xs:element name="lastSeen" type="xs:long"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CommandInfo">
+        <xs:sequence>
+            <xs:element name="id" type="xs:long"/>
+            <xs:element name="deviceId" type="xs:string"/>
+            <xs:element name="action" type="xs:string"/>
+            <xs:element name="resultCode" type="xs:string"/>
+            <xs:element name="message" type="xs:string"/>
+            <xs:element name="timestamp" type="xs:long"/>
+        </xs:sequence>
+    </xs:complexType>
+</xs:schema>
+  </wsdl:types>
+  <wsdl:message name="SetDeviceStateRequest">
+    <wsdl:part element="tns:SetDeviceStateRequest" name="SetDeviceStateRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="QueryCommandHistoryRequest">
+    <wsdl:part element="tns:QueryCommandHistoryRequest" name="QueryCommandHistoryRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ReportStatusRequest">
+    <wsdl:part element="tns:ReportStatusRequest" name="ReportStatusRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ListDevicesRequest">
+    <wsdl:part element="tns:ListDevicesRequest" name="ListDevicesRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="QueryCommandHistoryResponse">
+    <wsdl:part element="tns:QueryCommandHistoryResponse" name="QueryCommandHistoryResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="RegisterDeviceRequest">
+    <wsdl:part element="tns:RegisterDeviceRequest" name="RegisterDeviceRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="RegisterDeviceResponse">
+    <wsdl:part element="tns:RegisterDeviceResponse" name="RegisterDeviceResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="QueryDeviceResponse">
+    <wsdl:part element="tns:QueryDeviceResponse" name="QueryDeviceResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ListDevicesResponse">
+    <wsdl:part element="tns:ListDevicesResponse" name="ListDevicesResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="ReportStatusResponse">
+    <wsdl:part element="tns:ReportStatusResponse" name="ReportStatusResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="QueryDeviceRequest">
+    <wsdl:part element="tns:QueryDeviceRequest" name="QueryDeviceRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="SetDeviceStateResponse">
+    <wsdl:part element="tns:SetDeviceStateResponse" name="SetDeviceStateResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:portType name="SmarthomePort">
+    <wsdl:operation name="SetDeviceState">
+      <wsdl:input message="tns:SetDeviceStateRequest" name="SetDeviceStateRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:SetDeviceStateResponse" name="SetDeviceStateResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="QueryCommandHistory">
+      <wsdl:input message="tns:QueryCommandHistoryRequest" name="QueryCommandHistoryRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:QueryCommandHistoryResponse" name="QueryCommandHistoryResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ReportStatus">
+      <wsdl:input message="tns:ReportStatusRequest" name="ReportStatusRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:ReportStatusResponse" name="ReportStatusResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ListDevices">
+      <wsdl:input message="tns:ListDevicesRequest" name="ListDevicesRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:ListDevicesResponse" name="ListDevicesResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="RegisterDevice">
+      <wsdl:input message="tns:RegisterDeviceRequest" name="RegisterDeviceRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:RegisterDeviceResponse" name="RegisterDeviceResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="QueryDevice">
+      <wsdl:input message="tns:QueryDeviceRequest" name="QueryDeviceRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:QueryDeviceResponse" name="QueryDeviceResponse">
+    </wsdl:output>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="SmarthomePortSoap11" type="tns:SmarthomePort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="SetDeviceState">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="SetDeviceStateRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="SetDeviceStateResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="QueryCommandHistory">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="QueryCommandHistoryRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="QueryCommandHistoryResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ReportStatus">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="ReportStatusRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ReportStatusResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="ListDevices">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="ListDevicesRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="ListDevicesResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="RegisterDevice">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="RegisterDeviceRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="RegisterDeviceResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="QueryDevice">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="QueryDeviceRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="QueryDeviceResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="SmarthomePortService">
+    <wsdl:port binding="tns:SmarthomePortSoap11" name="SmarthomePortSoap11">
+      <soap:address location="http://localhost:8080/ws"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

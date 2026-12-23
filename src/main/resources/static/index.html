@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能家居设备控制平台</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="hero">
+    <div class="container hero-inner">
+        <div>
+            <p class="eyebrow">Web Service 数据交互演示</p>
+            <h1>智能家居设备控制平台</h1>
+            <p class="subtitle">SOAP Web Service · REST 看板 · H2 持久化</p>
+        </div>
+        <nav class="hero-actions">
+            <a class="pill" href="/ws/smarthome.wsdl" target="_blank" rel="noopener">查看 WSDL 契约</a>
+            <button id="refresh-btn" class="pill pill-button" type="button">刷新数据</button>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+    <section class="stats" aria-label="设备统计">
+        <article class="stat-card">
+            <span class="stat-label">设备总数</span>
+            <strong id="stat-total">0</strong>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">在线设备</span>
+            <strong id="stat-online">0</strong>
+        </article>
+        <article class="stat-card">
+            <span class="stat-label">开启中</span>
+            <strong id="stat-on">0</strong>
+        </article>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>注册新设备</h2>
+                <p class="muted">通过 REST 接口创建设备；SOAP 侧也可以使用 RegisterDevice 注册。</p>
+            </div>
+        </div>
+        <form id="register-form" class="form-grid">
+            <label>设备 ID
+                <input id="input-device-id" name="deviceId" required placeholder="例如 light-002" autocomplete="off">
+            </label>
+            <label>设备名称
+                <input id="input-name" name="name" placeholder="例如 餐厅吊灯" autocomplete="off">
+            </label>
+            <label>设备类型
+                <select id="input-type" name="type">
+                    <option value="light">灯光</option>
+                    <option value="socket">插座</option>
+                    <option value="ac">空调</option>
+                    <option value="curtain">窗帘</option>
+                    <option value="other">其他</option>
+                </select>
+            </label>
+            <label>所在位置
+                <input id="input-location" name="location" placeholder="例如 餐厅" autocomplete="off">
+            </label>
+            <button class="btn btn-primary" type="submit">注册设备</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <div>
+                <h2>设备列表</h2>
+                <p class="muted">每 5 秒自动刷新；SOAP 客户端也可以通过同一服务修改设备状态。</p>
+            </div>
+            <span class="live-dot">自动刷新</span>
+        </div>
+        <div id="device-grid" class="device-grid" aria-live="polite"></div>
+    </section>
+</main>
+
+<div id="history-modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="history-title">
+        <div class="modal-head">
+            <div>
+                <p class="eyebrow">SOAP / REST 共用数据</p>
+                <h2 id="history-title">命令历史</h2>
+            </div>
+            <button id="history-close" class="icon-btn" type="button" aria-label="关闭">×</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+    </div>
+</div>
+
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

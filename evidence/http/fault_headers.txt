@@ -1,0 +1,42 @@
+* Host localhost:8080 was resolved.
+* IPv6: ::1
+* IPv4: 127.0.0.1
+*   Trying [::1]:8080...
+* Established connection to localhost (::1 port 8080) from ::1 port 50320 
+* using HTTP/1.x
+> POST /ws HTTP/1.1
+
+> Host: localhost:8080
+
+> User-Agent: curl/8.23.0
+
+> Accept: */*
+
+> Content-Type: text/xml; charset=utf-8
+
+> SOAPAction: ""
+
+> Content-Length: 360
+
+> 
+
+} [360 bytes data]
+* upload completely sent off: 360 bytes
+< HTTP/1.1 500 
+
+< Accept: text/xml, text/html, image/gif, image/jpeg, *; q=.2, */*; q=.2
+
+< SOAPAction: ""
+
+< Content-Type: text/xml;charset=utf-8
+
+< Content-Length: 280
+
+< Date: Tue, 22 Dec 2026 12:29:37 GMT
+
+< Connection: close
+
+< 
+
+{ [280 bytes data]
+* shutting down connection #0

@@ -6,6 +6,8 @@
 
 > 说明：本大纲按新项目编写；旧实验七的 JAX-WS/JDK 8 写法、旧接口和旧截图不要作为主线。报告要分析的是“一次真实 Web Service 调用”，不是写 Spring Boot 开发教程。
 
+> 当前共享版包含两条控制路径：普通设备（如 `light-002`）由 SOAP 同步写状态；`sim-light` 模拟台灯通过 REST `poll/ack` 异步确认。报告主线仍使用 04 的普通设备同步调用，模拟台灯作为第 6 章的扩展或组内技术验收内容，不要把它写成主线。
+
 ## 一、报告主线
 
 选取本仓库的一次真实调用：
@@ -17,6 +19,8 @@
 - 关联证据：[HTTP 成功头](../evidence/http/success_headers.txt)、服务端日志（本机 `evidence/server.log`，不提交到公开仓库）
 
 选择它的原因：请求有明确参数，响应有明确字段；能同时展示 SOAP 1.1、HTTP、服务端解析、业务处理、数据库写入和响应返回；失败案例也能用同一操作覆盖。
+
+- 模拟台灯扩展：`sim-light` 设备通过独立 Python 进程轮询；`SetDeviceState` 先返回 `PENDING`，模拟器 `poll/ack` 后历史变成 `OK`；15 秒无轮询判离线。建议放在第 6 章扩展，详见 [defense-division.md](defense-division.md)、[device_simulator.py](../scripts/device_simulator.py) 和 [check_receipts.py](../scripts/check_receipts.py)。
 
 ## 二、章节结构（建议字数）
 
@@ -31,6 +35,8 @@
 | 7 总结 | 收获、局限、后续方向 | 250 |
 
 合计约 3750～3950 字，按老师要求控制在 3000～4000 字。
+
+> 模拟台灯与回执是可选扩展线；若写入正文，建议限制在第 6 章或第 5 章的一个小节（约 150～300 字），并压缩其他章节，总字数仍控制在 3000～4000 字。不要把 04 的 `light-002` 同步成功案例替换成 `PENDING`。
 
 ### 第 1 章 引言
 
@@ -53,6 +59,7 @@
 3.1 环境与接口
 
 - JDK 17、Spring Boot 3.5.16、Spring Web Services 4.1.4、H2、Maven；
+- 共享版直接运行时只需 JDK 17 或 21，`target` 中已带预打包 jar；修改源码才需要 Maven 3.9+；
 - 服务端点 `http://localhost:8080/ws`，WSDL `http://localhost:8080/ws/smarthome.wsdl`；
 - 六个 SOAP 操作；
 - XSD 文件与 WSDL 的生成关系。
@@ -83,6 +90,7 @@
 3.5 业务处理
 
 - `DeviceService.setDeviceState()` 查询设备、检查在线、更新 `powerOn`、保存设备和命令历史；
+- 普通设备（如 `light-002`）直接更新 `powerOn` 并记为 `OK`；`sim-light` 模拟台灯走 `PENDING` 队列（见第 6 章扩展），两种情况不要混着写；
 - `@Transactional` 保证两步数据库操作一致；
 - H2 表 `devices`、`command_history`；
 - 对应文件：`DeviceService`、`Device`、`CommandRecord`、两个 Repository。
@@ -92,13 +100,14 @@
 - `SetDeviceStateResponse` 经 JAXB 转为 SOAP 响应；
 - 字段：`code`、`message`、`deviceId`、`powerOn`、`timestamp`；
 - 调用方读取 `code` 判断成功；
+- `04` 的 `OK` 是普通设备的同步成功；模拟台灯会先返回 `PENDING`，响应里的 `powerOn` 是上次确认状态，不能当作命令已执行；
 - 同一数据也能在前端 REST 看板看到，因为共用 `DeviceService` 和 H2。
 
 ### 第 4 章 关键方法、参数与响应
 
 - 六个操作表格（RegisterDevice、ReportStatus、QueryDevice、ListDevices、SetDeviceState、QueryCommandHistory）；
 - 重点字段：deviceId、name、type、location、online、powerOn、limit、code、message、timestamp；
-- 结果码：`OK`、`DUPLICATE_DEVICE`、`DEVICE_NOT_FOUND`、`DEVICE_OFFLINE`、`INVALID_PARAMETER`；
+- 结果码：`OK`、`DUPLICATE_DEVICE`、`DEVICE_NOT_FOUND`、`DEVICE_OFFLINE`、`INVALID_PARAMETER`；模拟台灯扩展还会出现 `PENDING`（命令已入队，等待设备回执）和 `SIMULATOR_MANAGED`（模拟设备由独立模拟器管理，SOAP `ReportStatus` 不覆盖它）；
 - 说明 `DeviceInfo` 和 `CommandInfo` 字段。
 
 ### 第 5 章 成功与失败案例
@@ -106,6 +115,7 @@
 - 成功：04，HTTP 200，`code=OK`；
 - 业务失败：08 `DEVICE_OFFLINE`、09 `DEVICE_NOT_FOUND`，HTTP 仍是 200；
 - 协议/参数错误：10 空 `deviceId`，HTTP 500 + `SOAP-ENV:Client` Fault；
+- 模拟台灯异步扩展（可选）：`SetDeviceState` 对 `sim-light` 返回 HTTP 200 + `PENDING`，模拟器 `poll/ack` 后历史变 `OK`；超过 15 秒无 `poll/ack` 判离线，再控制会得到 `DEVICE_OFFLINE`；错误或跨设备回执会被拒绝；
 - 区分 HTTP 状态码与业务结果码；
 - 说明客户端如何处理两种失败（看 HTTP 状态 + 看 SOAP Body）。
 
@@ -113,6 +123,11 @@
 
 - SOAP vs REST：本项目同时实现两者；前端 REST `/api/devices` 返回 JSON，SOAP `/ws` 返回 XML；二者共用 `DeviceService` 和 H2；适用场景不同；
 - Web Service vs MQTT：请求-响应 vs 发布/订阅；同步/异步；QoS；本项目没有实现 MQTT，只做对比；
+- 扩展：独立模拟台灯与回执机制（建议只作为扩展，不抢主线）：
+  - `sim-light` 由 [device_simulator.py](../scripts/device_simulator.py) 独立进程轮询 `/api/simulator/{id}/poll`，执行后通过 `/api/simulator/{id}/commands/{id}/ack` 确认；
+  - 命令先 `PENDING`，确认后 `OK`；FIFO、重复回执幂等、错误/跨设备回执拒绝；15 秒无轮询判离线；SOAP 和 REST 控制都可能得到 `PENDING`；
+  - `ReportStatus` 对 `sim-light` 返回 `SIMULATOR_MANAGED`，状态由独立模拟器管理；
+  - [check_receipts.py](../scripts/check_receipts.py) 是验收脚本，八人技术任务见 [defense-division.md](defense-division.md)；
 - 不足：H2 是演示数据库、无鉴权/HTTPS、无 MQTT、设备状态是模拟的、没有性能与自动化测试；
 - 改进：MySQL、Spring Security/JWT、HTTPS、MQTT 接入、监控、测试。
 
@@ -134,6 +149,8 @@
 | SOAP Fault | [10](../evidence/soap/10_invalid_device_id_response.xml) |
 | 服务端日志 | 本机 `evidence/server.log`（不提交到公开仓库，可本地运行脚本重新生成） |
 | 前端/REST | [frontend.png](../evidence/frontend.png)、`src/main/resources/static/`、`DeviceRestController.java` |
+| 模拟台灯/回执 | [device_simulator.py](../scripts/device_simulator.py)、[check_receipts.py](../scripts/check_receipts.py)、[SimulatorController.java](../src/main/java/iot/smarthome/web/SimulatorController.java) |
+| 直接运行 | [队员先看.txt](../队员先看.txt)、[启动智能家居服务.cmd](../启动智能家居服务.cmd)、[启动设备模拟器.cmd](../启动设备模拟器.cmd) |
 | 项目结构 | [project-guide.md](project-guide.md)、[README](../README.md) |
 
 ## 四、必须体现（对照选题 12）
@@ -167,6 +184,7 @@
 ## 六、写作注意事项
 
 - 以“一次 Web Service 调用”为主线，不要把报告写成 Spring Boot 或 Spring-WS 教程；
+- 报告主线仍用 `light-002` 的普通设备 `SetDeviceState`（04，`OK`）；如果写模拟台灯，明确它是异步回执扩展，不要把 `PENDING` 写成“调用成功”；
 - 不要使用旧实验七的截图、旧接口数据或旧 JDK 8/JAX-WS 描述；
 - 不要声称已实现 MQTT、鉴权、HTTPS、MySQL 或性能测试；
 - 所有图、表、XML 片段必须来自本仓库真实证据；

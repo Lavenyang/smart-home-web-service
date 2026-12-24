@@ -3,6 +3,7 @@ let devices = [];
 let loading = false;
 
 const typeMeta = {
+    'sim-light': { label: '独立模拟器', icon: '💡' },
     light: { label: '灯光', icon: '💡' },
     socket: { label: '插座', icon: '🔌' },
     ac: { label: '空调', icon: '❄️' },
@@ -129,7 +130,7 @@ function renderDevices() {
                 </div>
                 <div class="device-actions">
                     <button class="btn btn-primary" type="button" data-action="toggle" data-id="${escapeHtml(device.deviceId)}" ${device.online ? '' : 'disabled'}>${powerLabel}</button>
-                    <button class="btn btn-secondary" type="button" data-action="status" data-id="${escapeHtml(device.deviceId)}">${statusLabel}</button>
+                    <button class="btn btn-secondary" type="button" ${device.type === 'sim-light' ? 'hidden' : ''} data-action="status" data-id="${escapeHtml(device.deviceId)}">${statusLabel}</button>
                     <button class="btn btn-ghost" type="button" data-action="history" data-id="${escapeHtml(device.deviceId)}">命令历史</button>
                 </div>
             </article>
@@ -170,7 +171,7 @@ async function togglePower(device) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ powerOn: !device.powerOn })
     });
-    if (data.code === 'OK') {
+    if (data.code === 'OK' || data.code === 'PENDING') {
         showToast(data.message || '命令已执行', 'success');
     } else {
         showToast(data.message || data.code || '命令执行失败', 'error');
@@ -209,7 +210,7 @@ async function openHistory(device) {
             return `
                 <div class="history-item">
                     <div>
-                        <h4>${escapeHtml(actionLabel(command.action))}</h4>
+                        <h4>#${command.id} · ${escapeHtml(actionLabel(command.action))}</h4>
                         <p>${escapeHtml(command.message || '')}</p>
                         <p>${formatTime(command.timestamp)}</p>
                     </div>

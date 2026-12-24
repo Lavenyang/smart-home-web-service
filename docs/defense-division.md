@@ -1,120 +1,26 @@
-# 8 人答辩分工建议（新项目版）
+# 智能家居中间件 · 八人分工与验收
 
-> 这是建议分工，姓名和学号待填；最终按组内真实情况调整。  
-> 代码由实际开发同学完成，其他成员负责分析、验证、讲解和文档；**个人负责内容要真实，不要把没写的代码写成自己写的**。  
-> 旧实验七的答辩分工、截图和例子不要直接使用。
+建议每人安排约 3～4 小时，含理解现有实现、动手实验、记录和交叉复测。以下是待认领任务；最终署名按实际贡献填写。每人交一份本人生成的证据、一段解释和一个异常或边界用例。
 
-## 分工总览
+| 成员 | 技术任务 | 个人交付物 | 答辩动作 / 验收 |
+|---|---|---|---|
+| 1 | 服务发布与契约。独立启动服务，从 WSDL 定位地址、操作、输入输出，并与 XSD 核对字段 | 可复现启动步骤、六操作契约表、一份自己抓取的 WSDL | 从契约找到 SetDeviceState 的字段，说明 pending 时响应中的 powerOn 表示已确认状态 |
+| 2 | SOAP 客户端与 HTTP。构造注册、状态查询、开灯请求；记录请求头和业务码 | 三组可重放请求与带时间的响应，标注命名空间和目标 URL | 通过 SOAP 给模拟台灯发命令，展示 HTTP 200 与 PENDING |
+| 3 | 端点映射与错误处理。沿 XML 元素、Java 方法、业务返回值梳理服务端调用 | 调用流程图及重复注册、未知 ID、空 ID 三种结果的对照 | 展示一个业务失败与一个 SOAP Fault，解释为什么 HTTP 状态不同 |
+| 4 | 队列与持久化。检查命令入队、FIFO 顺序、回执事务与历史；用专用测试库重启验证 | 命令状态表、同一编号前后两条观察记录、重启测试记录 | 先排开灯再排关灯，验证先后次序和最终实际状态 |
+| 5 | 独立设备模拟器。运行两个不同 ID 的进程，调整延时，观察执行和确认的时间差 | 两个终端日志、时序图、一次断连恢复记录 | 根据命令编号对齐平台和设备日志，解释重复投递为何可安全设置同一目标状态 |
+| 6 | 在线状态与断线验证。测量轮询、超时和恢复；区分旧演示设备与模拟器设备 | 带实际时间的停机、离线拒绝、重连三阶段记录及条件表 | 停止模拟器，超过 15 秒后刷新，验证新命令返回 DEVICE_OFFLINE |
+| 7 | REST 看板与交互验证。跟踪按钮、JSON、历史查询和五秒刷新；用 SOAP 验证跨入口一致性 | 一组浏览器网络请求与截图、确认前后界面对照、一次 UI 复测记录 | 按钮提交后解释“等待回执”，刷新历史并展示同一命令编号变为 OK |
+| 8 | 集成与回归。运行独立测试，用例覆盖失配回执、重复回执、多个设备隔离和旧演示流程 | 可重跑的验收命令、通过/失败清单、一个刻意失败的断言分析 | 现场复现一条异常，再证明正确回执仍可完成命令 |
 
-| 成员 | 负责模块 | 答辩时守什么 |
-|---|---|---|
-| 成员 1（组长/主讲） | 总览、选题价值、报告主线、8 人分工、结论与不足 | 为什么选、核心结论、怎么分工、项目边界 |
-| 成员 2 | 技术栈、服务发布、WSDL/XSD、端点与六个操作 | 怎么启动、WSDL/XSD 关系、接口怎么定义 |
-| 成员 3 | 请求封装与 HTTP 传输 | SOAP 报文、命名空间、POST、请求头、HTTP 状态 |
-| 成员 4 | 服务端解析与 SOAP Fault | 怎么找方法、JAXB、参数校验、Fault 分类 |
-| 成员 5 | 业务逻辑、H2 数据层、响应字段 | 数据表、事务、结果码、响应字段含义 |
-| 成员 6 | SOAP 与 REST 对比 | 两种接口的区别、为什么项目里都有、适用场景 |
-| 成员 7 | Web Service 与 MQTT 对比 | 请求-响应 vs 发布-订阅、QoS、为什么没做 MQTT |
-| 成员 8 | 证据、图表、文档格式、个人 PDF 与打包 | 证据从哪来、三线表、格式、去 AI 痕迹 |
+接口交接：1→2 提供契约，2→3 提供 XML，3→4 对齐业务码，4↔5 对齐命令编号，5→6 提供心跳时间，4和6→7 提供状态语义，8 汇总全链路。每人写自己模块的小节并准备约 40 秒讲解，组长仅负责合并和控时。
 
-## 各模块要点
+## 本地启动与演示
 
-### 成员 1：总览与主讲
+1. 启动 Windows 桌面的“启动智能家居服务”。若服务已经运行，直接打开 http://127.0.0.1:8080/ 。
+2. 双击项目根目录的“启动设备模拟器.cmd”，保持窗口打开。启动第二台可在项目目录执行 `py -3 scripts/device_simulator.py --id sim-lamp-02`。
+3. 看板刷新后选择“模拟台灯”。点击开启或关闭，控制请求先返回 PENDING。终端显示收到和确认的命令编号，网页下次刷新显示实际状态。“命令历史”可以对照编号。
+4. 模拟器窗口按 Ctrl+C 停止；末次轮询或确认超过 15 秒后，刷新列表可看到离线。以同一 ID 重启可继续领取待处理命令。每个 ID 同时运行一个模拟器。旧的三台演示设备仍走原有同步路径。
+5. 验证设备端协议可运行 `py -3 scripts/check_receipts.py`。它使用唯一测试设备 ID，记录会留在该服务的数据库中。可用环境变量 SMART_HOME_URL 指向专用测试实例。
 
-- 项目：智能家居设备控制平台，SOAP 给外部系统，REST 给浏览器看板，数据存 H2。
-- 主线：一次 `SetDeviceState` 调用，从 WSDL/XSD → SOAP 请求 → HTTP → 服务端解析 → 业务处理 → 响应。
-- 结论：Web Service 适合契约清晰、跨系统集成的请求-响应场景；MQTT 适合异步遥测；两者互补。
-- 不足：演示级 H2、无鉴权/HTTPS、无 MQTT、设备状态是模拟的、无性能/自动化测试。
-- 分工要讲真实：代码由谁做、文档由谁写、每个人负责哪块。
-
-### 成员 2：技术栈与契约
-
-- JDK 17 + Spring Boot 3.5.16 + Spring Web Services 4.1.4 + H2 + Maven。
-- 端点 `http://localhost:8080/ws`，WSDL `http://localhost:8080/ws/smarthome.wsdl`。
-- XSD 定义数据结构和请求/响应元素；WSDL 描述操作、消息和地址；本项目 WSDL 由 XSD 和配置生成。
-- 六个操作：RegisterDevice、ReportStatus、QueryDevice、ListDevices、SetDeviceState、QueryCommandHistory。
-- 代码：`WebServiceConfig`、`SmartHomeEndpoint`、`smarthome.xsd`。
-
-### 成员 3：请求封装与 HTTP
-
-- SOAP 1.1 结构：Envelope → Header/Body → `SetDeviceStateRequest` → `deviceId`、`powerOn`。
-- 命名空间 `http://smarthome.iot/ws`；前缀 `ns`/`ns2` 只是缩写，URI 才决定含义。
-- 传输：`POST /ws HTTP/1.1`，`Content-Type: text/xml; charset=utf-8`，`SOAPAction: ""`。
-- HTTP 200 只代表传输成功，不代表业务成功。
-- 证据：[04 请求](../evidence/soap/04_set_device_state_request.xml)、[HTTP 成功头](../evidence/http/success_headers.txt)。
-
-### 成员 4：服务端解析与 SOAP Fault
-
-- Tomcat → `MessageDispatcherServlet` → 解析 SOAP → 按 namespace + localPart 找 `@PayloadRoot`。
-- `SetDeviceStateRequest` 命中 `SmartHomeEndpoint.setDeviceState()`；JAXB 把 XML 转 Java 对象。
-- 空 `deviceId` 触发 `InvalidParameterException`，其 `@SoapFault` 转成 HTTP 500 + `SOAP-ENV:Client` Fault。
-- 证据：[10 SOAP Fault](../evidence/soap/10_invalid_device_id_response.xml)。
-
-### 成员 5：业务与数据层
-
-- `DeviceService.setDeviceState()`：查设备 → 判断在线 → 更新 `powerOn` → 写 `command_history`。
-- H2 表：`devices`、`command_history`；JPA Repository 负责增删改查；`@Transactional` 保证一致性。
-- 成功响应字段：code、message、deviceId、powerOn、timestamp。
-- 业务失败：`DEVICE_OFFLINE`、`DEVICE_NOT_FOUND`，HTTP 仍是 200。
-- 证据：[04 响应](../evidence/soap/04_set_device_state_response.xml)、[08](../evidence/soap/08_offline_device_response.xml)、[09](../evidence/soap/09_device_not_found_response.xml)。
-
-### 成员 6：SOAP 与 REST
-
-- 项目同时有两条路：SOAP `/ws`（XML、契约严格）和 REST `/api/devices`（JSON、浏览器用）。
-- 两者共用 `DeviceService` 和 H2，所以 SOAP 改了状态，前端刷新也能看到。
-- SOAP：契约/WSDL、XML、通常 POST、WS-* 安全扩展；REST：URL + HTTP 方法 + 状态码、JSON、轻量。
-- 选择：设备/系统集成用 SOAP，网页/移动端看板用 REST；不是谁替代谁。
-
-### 成员 7：Web Service 与 MQTT
-
-- Web Service：请求-响应、同步、调用方主动；适合查询、控制、配置。
-- MQTT：发布/订阅、异步、Broker 转发、QoS 0/1/2；适合持续遥测、事件推送、多订阅方。
-- 本项目没有实现 MQTT；报告只做对比。后续可以把设备遥测走 MQTT，控制/查询保留 SOAP/REST。
-
-### 成员 8：证据、图表与文档
-
-- 真实证据：`evidence/soap/` 下 01～10 的请求/响应、`evidence/http/` 的 HTTP 头、`evidence/frontend.png`、`evidence/wsdl.png`。
-- 图表：六操作表、字段表、成功/失败矩阵、SOAP/REST 对比表、Web Service/MQTT 对比表；用三线表。
-- 格式：3000～4000 字、封面/成绩评定表/分工表/目录/页码、参考文献、段前空两格、去掉 AI 痕迹。
-- 个人 PDF：封皮不同、加“个人负责内容”、按老师命名规则；组长收齐打包。
-- 注意：`evidence/server.log` 含本机路径，不提交到公开仓库；旧实验七截图不要混用。
-
-## 5～8 分钟主讲节奏
-
-- 0:00～0:30：题目、为什么选这个项目、核心价值；
-- 0:30～1:30：8 人分工（投屏分工表，讲清每人负责哪块）；
-- 1:30～4:30：主线流程 + 一次真实 SOAP 调用（WSDL、请求、HTTP、服务端、响应）；
-- 4:30～6:00：SOAP/REST 对比 + Web Service/MQTT 对比；
-- 6:00～7:00：结论、不足与改进方向。
-
-## 常见问题与回答要点
-
-1. **这个项目做什么？** 智能家居设备控制平台：SOAP 对外注册/查询/控制，REST 给浏览器看板，数据存 H2。
-2. **一次调用经过哪几步？** 客户端拼 XML → HTTP POST `/ws` → MessageDispatcherServlet → `@PayloadRoot` → JAXB → DeviceService → Repository → H2 → 响应对象 → XML。
-3. **WSDL 和 XSD 是什么关系？** XSD 定义数据结构；WSDL 描述操作、消息和地址；本项目 WSDL 由 XSD 和配置生成。
-4. **服务端怎么知道调用哪个方法？** 按 XML 的命名空间和请求元素名匹配 `@PayloadRoot`，不是按 URL 路径。
-5. **成功和失败怎么判断？** HTTP 200 且 `code=OK` 是成功；业务失败也是 200，但 `code` 是 `DEVICE_OFFLINE` 等；协议错误是 HTTP 500 + SOAP Fault。
-6. **为什么 HTTP 200 还可能失败？** HTTP 只表示传输成功；业务结果在 SOAP Body 的 `code` 里。
-7. **为什么空 deviceId 是 SOAP Fault，离线只是业务错误？** 空 deviceId 是请求格式/必填参数不合法（客户端错误）；离线是业务状态，方法正常执行并返回业务结果。
-8. **为什么既有 SOAP 又有 REST？** SOAP 契约严格，适合设备/系统集成；REST + JSON 轻量，适合浏览器看板；两者共用业务层。
-9. **为什么没有 MQTT？** 本项目聚焦请求-响应控制/查询；MQTT 用于异步遥测，报告做对比，后续可扩展。
-10. **数据存在哪？** H2 文件数据库 `data/smarthome.mv.db`；表 `devices`、`command_history`；换 MySQL 主要是改数据源。
-11. **为什么用 Spring Web Services，不用旧实验的 JAX-WS？** 这是新项目，采用 JDK 17 + Spring Boot + Spring-WS 契约优先；SOAP/WSDL 是标准协议，框架只是实现方式。旧实验只是前期参考。
-12. **客户端怎么来的？** 演示客户端是 PowerShell/curl 直接构造 SOAP 1.1 请求，重点展示原始报文；WSDL 仍可被 wsimport/wsdl2java 等工具消费。
-
-## 现场演示顺序
-
-1. 启动服务，打开 `http://localhost:8080/` 看前端；
-2. 打开 WSDL `http://localhost:8080/ws/smarthome.wsdl`；
-3. 运行 `./scripts/soap-demo.ps1` 或 curl，展示 04 成功响应；
-4. 展示 08 离线业务失败（HTTP 200 + `DEVICE_OFFLINE`）；
-5. 展示 10 空 deviceId 的 SOAP Fault（HTTP 500 + `SOAP-ENV:Client`）。
-
-> 注意：`soap-demo.ps1` 需要 PowerShell 7；没有 PowerShell 7 时用 curl 或 SoapUI 演示同样的请求。
-
-## 组员和 AI 使用提醒
-
-- AI 可以帮读代码、整理报告、准备问答，但每个结论都要回到真实文件/证据核对；
-- 不要让 AI 编造截图、日志、测试结果或“已实现 MQTT/鉴权”；
-- 最终报告按老师要求去掉 AI 痕迹；
-- 答辩前每个人至少自己运行一次，或核对一段真实报文。
+设备端轮询和确认采用 REST，业务控制同时支持 SOAP 和 REST。未确认的命令按编号顺序重复投递，设备只设置明确的开关目标；数据库确认与历史更新处于同一事务。这里演示的是单机软件模拟设备，默认部署在本机。

@@ -1,0 +1,14 @@
+队员第一次运行（Windows）
+1. 先将整个 ZIP 解压，进入解压出来的文件夹。
+2. 服务需要 Java 17 或 21。终端输入 java -version 可检查；启动脚本也支持 JAVA_HOME。
+3. 双击“启动智能家居服务.cmd”，等到窗口出现 Started SmarthomeWsApplication。保持窗口打开。
+4. 浏览器打开 http://127.0.0.1:8080/ 。这是你自己电脑上的平台。默认需要本机 8080 端口空闲。
+5. 要演示独立模拟台灯，先安装 Python 3，再双击“启动设备模拟器.cmd”。回到网页点刷新，再点模拟台灯的开启或关闭。对照模拟器终端和网页历史中的命令编号。
+6. 停止时在两个终端分别按 Ctrl+C。设备数据首次启动时在本地 data 文件夹生成。
+
+源码在 src，项目构建配置是 pom.xml，已打包的服务在 target；共享版 ZIP 运行成品不需要安装 Maven。
+如果是从 GitHub 仓库克隆，仓库不含 target，需要先按第 10 条用 Maven 构建；或者改用共享版 ZIP。
+修改 Java 或前端源码后，在项目根目录用 JDK 17 或 21 和 Maven 3.9+ 执行 mvn clean package，再启动新版。
+八人任务、每人的交付物和验收步骤见 docs/defense-division.md。
+设备端脚本是 scripts/device_simulator.py。回执验证命令为 py -3 scripts/check_receipts.py，会创建测试设备。
+原 SOAP 演示脚本 scripts/soap-demo.ps1 需 PowerShell 7，运行会生成或更新 evidence/soap 下的演示记录。

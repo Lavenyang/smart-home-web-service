@@ -93,6 +93,11 @@ public class DeviceService {
             return response;
         }
         Device device = optional.get();
+        if (isSimulator(device)) {
+            response.code = "SIMULATOR_MANAGED";
+            response.message = "该设备通过独立模拟器上报";
+            return response;
+        }
         device.online = request.online;
         device.powerOn = request.powerOn;
         device.lastSeen = now;
@@ -153,7 +158,7 @@ public class DeviceService {
             response.timestamp = now;
             return response;
         }
-        Optional<Device> optional = deviceRepository.findById(deviceId);
+        Optional<Device> optional = deviceRepository.findLockedByDeviceId(deviceId);
         if (optional.isEmpty()) {
             response.code = "DEVICE_NOT_FOUND";
             response.message = "设备不存在: " + deviceId;
@@ -165,7 +170,7 @@ public class DeviceService {
         }
         Device device = optional.get();
         String action = request.powerOn ? "TURN_ON" : "TURN_OFF";
-        if (!device.online) {
+        if (!isOnline(device)) {
             response.code = "DEVICE_OFFLINE";
             response.message = "设备离线，命令未执行";
             response.deviceId = deviceId;
@@ -175,6 +180,16 @@ public class DeviceService {
                     new CommandRecord(deviceId, action, "DEVICE_OFFLINE", response.message, now)
             );
             log.info("[SOAP服务] setDeviceState deviceId={} action={} -> DEVICE_OFFLINE", deviceId, action);
+            return response;
+        }
+        if (isSimulator(device)) {
+            CommandRecord cmd = commandRecordRepository.save(
+                    new CommandRecord(deviceId, action, "PENDING", "等待设备回执", now));
+            response.code = "PENDING";
+            response.deviceId = deviceId;
+            response.powerOn = device.powerOn;
+            response.timestamp = now;
+            response.message = "命令 #" + cmd.id + " 已排队，等待设备确认";
             return response;
         }
         device.powerOn = request.powerOn;
@@ -221,13 +236,58 @@ public class DeviceService {
         return response;
     }
 
+    private boolean isSimulator(Device device) {
+        return "sim-light".equals(device.type);
+    }
+
+    private boolean isOnline(Device device) {
+        return device.online && (!isSimulator(device) || System.currentTimeMillis() - device.lastSeen <= 15000);
+    }
+
+    public record Work(Long commandId, boolean powerOn) {}
+
+    private Device simulator(String deviceId) {
+        return deviceRepository.findLockedByDeviceId(deviceId).filter(this::isSimulator)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "模拟设备不存在"));
+    }
+
+    public Work poll(String deviceId) {
+        Device device = simulator(deviceId);
+        device.online = true;
+        device.lastSeen = System.currentTimeMillis();
+        return commandRecordRepository.findFirstByDeviceIdAndResultCodeOrderByIdAsc(deviceId, "PENDING")
+                .map(cmd -> new Work(cmd.id, "TURN_ON".equals(cmd.action)))
+                .orElse(new Work(null, device.powerOn));
+    }
+
+    public void confirm(String deviceId, long commandId, boolean actualPower) {
+        Device device = simulator(deviceId);
+        CommandRecord cmd = commandRecordRepository.findById(commandId)
+                .filter(c -> deviceId.equals(c.deviceId))
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "命令不存在"));
+        boolean requested = "TURN_ON".equals(cmd.action);
+        if (requested == actualPower && "OK".equals(cmd.resultCode)) return;
+        var oldest = commandRecordRepository.findFirstByDeviceIdAndResultCodeOrderByIdAsc(deviceId, "PENDING");
+        if (oldest.isEmpty() || !oldest.get().id.equals(commandId) || requested != actualPower) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.CONFLICT, "回执必须对应队首命令和实际执行状态");
+        }
+        device.powerOn = actualPower;
+        device.online = true;
+        device.lastSeen = System.currentTimeMillis();
+        cmd.resultCode = "OK";
+        cmd.message = "设备已回执，实际状态为" + (actualPower ? "开启" : "关闭");
+    }
+
     private DeviceInfo toInfo(Device device) {
         DeviceInfo info = new DeviceInfo();
         info.deviceId = device.deviceId;
         info.name = device.name;
         info.type = device.type;
         info.location = device.location;
-        info.online = device.online;
+        info.online = isOnline(device);
         info.powerOn = device.powerOn;
         info.lastSeen = device.lastSeen;
         return info;
